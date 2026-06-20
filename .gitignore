@@ -1,0 +1,12 @@
+venv/
+__pycache__/
+*.pyc
+
+audio/
+videos/
+
+.env
+
+whisper/
+
+output.json
