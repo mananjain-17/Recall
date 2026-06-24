@@ -18,100 +18,29 @@ def create_embedding(text):
 
 df = pd.read_pickle("embeddings_overlap.pkl")
 
-# print(df.head)
-# print()
-# print(df.columns)
+
 
 query = input("Ask ME: ")
-
-# query_embedding = create_embedding(query)
-
-# print(len(query_embedding))
-
-# print(type(df.iloc[0]["embedding"]))
-# print(len(df.iloc[0]["embedding"]))
 
 query_embedding = create_embedding(query)
 
 all_embeddings = df["embedding"].tolist()
 
-# print(type(all_embeddings))
-# print("Number of embeddings:", len(all_embeddings))
-# print("Dimensions per embedding:", len(all_embeddings[0]))
+
 
 scores = cosine_similarity(
     [query_embedding],
     all_embeddings
 )[0]
 
-#print(np.array(all_embeddings).shape)
+
 print("Total scores:", len(scores))
 print("Highest Score:", scores.max())
-#print(scores[:10])
+
 
 top_indices = scores.argsort()[-5:][::-1]
 print(top_indices)
 
-# for idx in top_indices:
-#     print("\n" + "="*80)
-
-#     print("Score:", scores[idx])
-#     print("Title:", df.iloc[idx]["title"])
-#     print("Chunk ID:", df.iloc[idx]["chunk_id"])
-
-#     print("\nText:")
-#     print(df.iloc[idx]["text"][:300])
-
-#     row = df.iloc[idx]
-
-#     print(row["title"])
-#     print(row["start"])
-#     print(row["end"])
-
-# print(df.iloc[5221]["text"])
-# print(df.iloc[5222]["text"])
-# print(df.iloc[5223]["text"])
-
-# best_idx = top_indices[0]
-# print("\nBest Score:", scores[best_idx])
-# SIMILARITY_THRESHOLD = 0.45
-
-# if scores[best_idx] < SIMILARITY_THRESHOLD:
-#     print("\n" + "=" * 80)
-#     print("ANSWER")
-#     print("=" * 80)
-#     print("I could not find that information in the course material.")
-
-#     print("\n" + "=" * 80)
-#     print("SOURCE")
-#     print("=" * 80)
-#     print("No relevant course segment found.")
-
-#     exit()
-
-# start_idx = max(0, best_idx - 2)
-# end_idx = min(len(df), best_idx + 3)
-
-# context_parts = []
-
-# for i in range(start_idx, end_idx):
-#     row = df.iloc[i]    
-
-#     context_parts.append(row["text"])
-
-
-
-#     # print("Chunk ID:", row["chunk_id"])
-#     # print("Title:", row["title"])
-#     # print("Time:", row["start"], "-", row["end"])
-#     # print()
-#     # print(row["text"])
-# title = df.iloc[best_idx]["title"]
-# context = "\n\n".join(context_parts)
-# start_time = df.iloc[start_idx]["start"]
-# end_time = df.iloc[end_idx - 1]["end"]
-
-# print(context)
 
 best_idx = top_indices[0]
 best_row = df.iloc[best_idx]

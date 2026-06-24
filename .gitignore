@@ -10,3 +10,5 @@ videos/
 whisper/
 
 output.json
+
+*.pkl
