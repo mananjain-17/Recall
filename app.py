@@ -1,1010 +1,8 @@
-# import streamlit as st
-# import pandas as pd
-# import requests
-# from sklearn.metrics.pairwise import cosine_similarity
-
-# from answer import generate_answer
-
-
-# # =====================================================
-# # Configuration
-# # =====================================================
-
-# EMBEDDINGS_FILE = "embeddings_overlap.pkl"
-# EMBEDDING_MODEL = "bge-m3"
-# TOP_K = 5
-
-
-# # =====================================================
-# # Page Config
-# # =====================================================
-
-# st.set_page_config(
-#     page_title="Recall",
-#     page_icon="📚",
-#     layout="wide",
-#     initial_sidebar_state="expanded"
-# )
-
-
-# # =====================================================
-# # Custom CSS
-# # =====================================================
-
-# st.markdown("""
-# <style>
-
-# @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-# html, body, [class*="css"]{
-#     font-family:'Inter',sans-serif;
-# }
-
-# .stApp{
-#     background:#0F1117;
-# }
-
-# /* Hide Streamlit menu */
-
-# #MainMenu{
-#     visibility:hidden;
-# }
-
-# footer{
-#     visibility:hidden;
-# }
-
-# header{
-#     visibility:hidden;
-# }
-
-# /* Main container */
-
-# .block-container{
-#     max-width:1200px;
-#     padding-top:2rem;
-#     padding-bottom:2rem;
-# }
-
-
-# /* ===========================
-# SIDEBAR
-# =========================== */
-
-# section[data-testid="stSidebar"]{
-#     background:#171923;
-#     border-right:1px solid #262A35;
-# }
-
-# section[data-testid="stSidebar"] h1{
-#     color:white;
-#     font-size:32px;
-# }
-
-# section[data-testid="stSidebar"] h2,
-# section[data-testid="stSidebar"] h3{
-#     color:white;
-# }
-
-# section[data-testid="stSidebar"] p,
-# section[data-testid="stSidebar"] li{
-#     color:#B7BDC9;
-#     font-size:15px;
-# }
-
-# .sidebar-card{
-
-#     padding:16px;
-
-#     border:1px solid #2D3342;
-
-#     border-radius:14px;
-
-#     background:#1B1F2A;
-
-#     margin-bottom:18px;
-
-# }
-
-
-# /* ===========================
-# HEADER
-# =========================== */
-
-# .app-title{
-
-#     font-size:64px;
-
-#     font-weight:700;
-
-#     color:white;
-
-#     margin-bottom:6px;
-
-# }
-
-# .subtitle{
-
-#     color:#9CA3AF;
-
-#     font-size:20px;
-
-#     margin-bottom:45px;
-
-# }
-
-
-# /* ===========================
-# WELCOME
-# =========================== */
-
-# .welcome{
-
-#     text-align:center;
-
-#     padding-top:80px;
-
-#     padding-bottom:70px;
-
-# }
-
-# .welcome h2{
-
-#     color:white;
-
-#     font-size:46px;
-
-#     margin-bottom:10px;
-
-# }
-
-# .welcome p{
-
-#     color:#9CA3AF;
-
-#     font-size:18px;
-
-#     margin-bottom:35px;
-
-# }
-
-# .suggestion-grid{
-
-#     display:grid;
-
-#     grid-template-columns:1fr 1fr;
-
-#     gap:15px;
-
-#     max-width:700px;
-
-#     margin:auto;
-
-# }
-
-# .suggestion{
-
-#     background:#1A1D27;
-
-#     border:1px solid #2D3342;
-
-#     padding:18px;
-
-#     border-radius:14px;
-
-#     color:white;
-
-#     font-size:15px;
-
-# }
-
-
-# /* ===========================
-# CHAT
-# =========================== */
-
-# .user-row{
-
-#     display:flex;
-
-#     justify-content:flex-end;
-
-#     margin:24px 0;
-
-# }
-
-# .user-bubble{
-
-#     background:#2A2F3A;
-
-#     color:white;
-
-#     padding:15px 18px;
-
-#     border-radius:18px 18px 5px 18px;
-
-#     max-width:70%;
-
-#     line-height:1.8;
-
-#     font-size:15px;
-
-# }
-
-# .assistant-row{
-
-#     margin:28px 0;
-
-# }
-
-# .assistant-label{
-
-#     color:#A78BFA;
-
-#     font-size:13px;
-
-#     font-weight:600;
-
-#     margin-bottom:10px;
-
-# }
-
-# .assistant-answer{
-
-#     color:#ECECEC;
-
-#     font-size:16px;
-
-#     line-height:1.9;
-
-# }
-
-
-# /* ===========================
-# SOURCE CARD
-# =========================== */
-
-# .source-card{
-
-#     display:inline-block;
-
-#     margin-top:18px;
-
-#     border:1px solid #2F3545;
-
-#     background:#171923;
-
-#     border-radius:12px;
-
-#     padding:14px 18px;
-
-# }
-
-# .source-title{
-
-#     color:white;
-
-#     font-size:14px;
-
-#     font-weight:600;
-
-# }
-
-# .source-time{
-
-#     color:#9CA3AF;
-
-#     font-size:12px;
-
-#     margin-top:6px;
-
-# }
-
-
-# /* ===========================
-# INPUT
-# =========================== */
-
-# .stChatInputContainer{
-
-#     border-top:none;
-
-# }
-
-# </style>
-# """, unsafe_allow_html=True)
-
-
-# # =====================================================
-# # Helper Functions
-# # =====================================================
-
-# def create_embedding(text):
-
-#     response = requests.post(
-#         "http://localhost:11434/api/embed",
-#         json={
-#             "model": EMBEDDING_MODEL,
-#             "input": text
-#         }
-#     )
-
-#     response.raise_for_status()
-
-#     return response.json()["embeddings"][0]
-
-
-# def format_timestamp(seconds):
-
-#     seconds = int(seconds)
-
-#     minutes = seconds // 60
-
-#     remaining = seconds % 60
-
-#     return f"{minutes:02d}:{remaining:02d}"
-
-
-# def answer_is_refusal(answer):
-
-#     answer = answer.lower()
-
-#     refusal_phrases = [
-
-#         "could not find",
-
-#         "couldn't find",
-
-#         "not enough information",
-
-#         "not covered",
-
-#         "not in the provided course material",
-
-#         "no relevant source",
-
-#         "does not provide"
-
-#     ]
-
-#     return any(
-#         phrase in answer
-#         for phrase in refusal_phrases
-#     )
-# # =====================================================
-# # Load Embeddings
-# # =====================================================
-
-# @st.cache_resource
-# def load_embeddings():
-
-#     return pd.read_pickle(
-#         EMBEDDINGS_FILE
-#     )
-
-
-# # =====================================================
-# # Retrieval
-# # =====================================================
-
-# def retrieve_context(query, df):
-
-#     query_embedding = create_embedding(query)
-
-#     all_embeddings = df["embedding"].tolist()
-
-#     scores = cosine_similarity(
-#         [query_embedding],
-#         all_embeddings
-#     )[0]
-
-#     top_indices = scores.argsort()[-TOP_K:][::-1]
-
-#     best_idx = top_indices[0]
-
-#     best_score = scores[best_idx]
-
-#     best_row = df.iloc[best_idx]
-
-#     video_number = best_row["number"]
-
-#     title = best_row["title"]
-
-#     start_idx = max(0, best_idx - 2)
-
-#     end_idx = min(len(df), best_idx + 3)
-
-#     context_parts = []
-
-#     valid_rows = []
-
-#     for i in range(start_idx, end_idx):
-
-#         row = df.iloc[i]
-
-#         if row["number"] == video_number:
-
-#             context_parts.append(
-#                 row["text"]
-#             )
-
-#             valid_rows.append(row)
-
-#     # Safety fallback
-
-#     if len(valid_rows) == 0:
-
-#         context_parts = [
-
-#             best_row["text"]
-
-#         ]
-
-#         valid_rows = [
-
-#             best_row
-
-#         ]
-
-#     context = "\n\n".join(
-#         context_parts
-#     )
-
-#     start_time = min(
-
-#         row["start"]
-
-#         for row in valid_rows
-
-#     )
-
-#     end_time = max(
-
-#         row["end"]
-
-#         for row in valid_rows
-
-#     )
-
-#     return (
-
-#         context,
-
-#         title,
-
-#         start_time,
-
-#         end_time,
-
-#         best_score
-
-#     )
-
-
-# # =====================================================
-# # Load Data
-# # =====================================================
-
-# df = load_embeddings()
-
-# video_count = df["number"].nunique()
-
-# chunk_count = len(df)
-
-
-# # =====================================================
-# # Session State
-# # =====================================================
-
-# if "messages" not in st.session_state:
-
-#     st.session_state.messages = []
-
-
-# # =====================================================
-# # Sidebar
-# # =====================================================
-
-# with st.sidebar:
-
-#     st.title("📚 Recall")
-
-#     st.caption(
-#         "Grounded AI Assistant"
-#     )
-
-#     st.divider()
-
-#     st.markdown(
-#         """
-# <div class="sidebar-card">
-
-# <b>Knowledge Base</b><br><br>
-
-# 📹 Videos : <b>{}</b><br>
-
-# 🧩 Chunks : <b>{}</b>
-
-# </div>
-# """.format(
-#             video_count,
-#             chunk_count
-#         ),
-#         unsafe_allow_html=True
-#     )
-
-#     st.markdown(
-#         """
-# <div class="sidebar-card">
-
-# <b>Models</b><br><br>
-
-# Embedding : BGE-M3<br>
-
-# LLM : Llama 3.2 3B
-
-# </div>
-# """,
-#         unsafe_allow_html=True
-#     )
-
-#     st.markdown(
-#         """
-# <div class="sidebar-card">
-
-# <b>Example Questions</b>
-
-# <ul>
-
-# <li>What are semantic tags?</li>
-
-# <li>Explain margin and padding.</li>
-
-# <li>What are inline elements?</li>
-
-# <li>Explain CSS Box Model.</li>
-
-# <li>What is Flexbox?</li>
-
-# </ul>
-
-# </div>
-# """,
-#         unsafe_allow_html=True
-#     )
-
-#     st.divider()
-
-#     st.caption(
-#         "Runs locally using Ollama"
-#     )
-
-
-# # =====================================================
-# # Header
-# # =====================================================
-
-# st.markdown(
-# """
-# <div class="app-title">
-
-# 📚 Recall
-
-# </div>
-
-# <div class="subtitle">
-
-# Search and chat with your course lectures.
-
-# </div>
-# """,
-# unsafe_allow_html=True
-# )
-
-
-# # =====================================================
-# # Welcome Screen
-# # =====================================================
-
-# if len(st.session_state.messages) == 0:
-
-#     st.markdown(
-# """
-# <div class="welcome">
-
-# <h2>
-
-# What would you like to learn today?
-
-# </h2>
-
-# <p>
-
-# Ask questions about your indexed course lectures.
-
-# </p>
-
-# <div class="suggestion-grid">
-
-# <div class="suggestion">
-
-# Semantic Tags
-
-# </div>
-
-# <div class="suggestion">
-
-# CSS Box Model
-
-# </div>
-
-# <div class="suggestion">
-
-# Margin vs Padding
-
-# </div>
-
-# <div class="suggestion">
-
-# Image Tag
-
-# </div>
-
-# </div>
-
-# </div>
-# """,
-# unsafe_allow_html=True
-# )
-    
-# # =====================================================
-# # Render Chat History
-# # =====================================================
-
-# # def render_source(title, timestamp):
-
-# #     return f"""
-# #     <div class="source-card">
-
-# #         <div class="source-title">
-
-# #             📹 {title}
-
-# #         </div>
-
-# #         <div class="source-time">
-
-# #             ⏱ {timestamp}
-
-# #         </div>
-
-# #     </div>
-# #     """
-
-# def render_source(title, timestamp):
-
-# #     return f"""
-# # <b>📹 {title}</b><br>
-# # ⏱ {timestamp}
-# # """
-#     st.markdown(f"**📹 {title}**")
-
-#     st.caption(f"⏱ {timestamp}")
-
-
-
-# def render_user(message):
-
-#     st.markdown(
-#         f"""
-# <div class="user-row">
-
-# <div class="user-bubble">
-
-# {message}
-
-# </div>
-
-# </div>
-# """,
-#         unsafe_allow_html=True
-#     )
-
-
-# def render_assistant(message,
-#                      show_source=False,
-#                      title="",
-#                      timestamp=""):
-
-#     st.markdown(
-#         f"""
-# <div class="assistant-row">
-
-# <div class="assistant-label">
-
-# 📚 Recall
-
-# </div>
-
-# <div class="assistant-answer">
-
-# {message}
-
-# </div>
-
-# </div>
-# """,
-#         unsafe_allow_html=True
-#     )
-
-#     if show_source:
-
-#         st.markdown(
-
-#             render_source(
-#                 title,
-#                 timestamp
-#             ),
-
-#             unsafe_allow_html=True
-
-#         )
-
-
-# # =====================================================
-# # Display Previous Messages
-# # =====================================================
-
-# for msg in st.session_state.messages:
-
-#     if msg["role"] == "user":
-
-#         render_user(
-
-#             msg["content"]
-
-#         )
-
-#     else:
-
-#         render_assistant(
-
-#             message=msg["content"],
-
-#             show_source=msg.get(
-#                 "show_source",
-#                 False
-#             ),
-
-#             title=msg.get(
-#                 "title",
-#                 ""
-#             ),
-
-#             timestamp=msg.get(
-#                 "timestamp",
-#                 ""
-#             )
-
-#         )
-
-
-# # =====================================================
-# # Chat Input
-# # =====================================================
-
-# query = st.chat_input(
-
-#     "Ask anything about the course..."
-
-# )
-
-# # =====================================================
-# # Handle User Query
-# # =====================================================
-
-# if query:
-
-#     # Save user message
-#     st.session_state.messages.append(
-#         {
-#             "role": "user",
-#             "content": query
-#         }
-#     )
-
-#     # Display user bubble immediately
-#     render_user(query)
-
-#     # Placeholder for assistant response
-#     assistant_placeholder = st.empty()
-
-#     with st.spinner("📚 Recall is searching your lectures..."):
-
-#         (
-#             context,
-#             title,
-#             start_time,
-#             end_time,
-#             score
-#         ) = retrieve_context(
-#             query,
-#             df
-#         )
-
-#         answer = generate_answer(
-#             query,
-#             context,
-#             title,
-#             start_time,
-#             end_time
-#         )
-
-#     # Check if answer is a refusal
-#     is_refusal = answer_is_refusal(answer)
-
-#     show_source = not is_refusal
-
-#     if show_source:
-
-#         timestamp = (
-#             f"{format_timestamp(start_time)}"
-#             f" - "
-#             f"{format_timestamp(end_time)}"
-#         )
-
-#     else:
-
-#         timestamp = ""
-
-#         title = ""
-
-#     # Render assistant response
-#     with assistant_placeholder.container():
-
-#         render_assistant(
-#             message=answer.strip(),
-#             show_source=show_source,
-#             title=title,
-#             timestamp=timestamp
-#         )
-
-#     # Save assistant response
-#     st.session_state.messages.append(
-#         {
-#             "role": "assistant",
-#             "content": answer.strip(),
-#             "show_source": show_source,
-#             "title": title,
-#             "timestamp": timestamp,
-#             "score": round(score, 2)
-#         }
-#     )
-
-# # =====================================================
-# # Footer
-# # =====================================================
-
-# st.markdown("<br><br>", unsafe_allow_html=True)
-
-# st.markdown(
-#     """
-# <hr style="border:0.5px solid #2F3545;margin-top:40px;margin-bottom:15px;">
-# """,
-#     unsafe_allow_html=True
-# )
-
-# col1, col2 = st.columns([3, 1])
-
-# with col1:
-
-#     st.caption(
-#         "📚 Recall • Local RAG Assistant for Course Videos"
-#     )
-
-# with col2:
-
-#     st.caption(
-#         "v1.0"
-#     )
-
-
-# # =====================================================
-# # Sidebar Footer
-# # =====================================================
-
-# with st.sidebar:
-
-#     st.divider()
-
-#     st.caption(
-#         f"{video_count} Videos Indexed"
-#     )
-
-#     st.caption(
-#         f"{chunk_count} Chunks"
-#     )
-
-#     st.caption(
-#         "Built with ❤️ using Streamlit + Ollama"
-#     )
-
-
-# # =====================================================
-# # Optional Similarity Badge
-# # =====================================================
-
-# def similarity_color(score):
-
-#     if score >= 0.80:
-#         return "🟢"
-
-#     elif score >= 0.65:
-#         return "🟡"
-
-#     return "🔴"
-
-
-# # =====================================================
-# # Future Ready Helpers
-# # =====================================================
-
-# def clear_chat():
-
-#     st.session_state.messages = []
-
-
-# # =====================================================
-# # Optional New Chat Button
-# # =====================================================
-
-# with st.sidebar:
-
-#     if st.button(
-#         "➕ New Chat",
-#         use_container_width=True
-#     ):
-
-#         clear_chat()
-
-#         st.rerun()
-
-
-# # =====================================================
-# # Developer Information
-# # =====================================================
-
-# # Current stack:
-# #
-# # • Llama 3.2 3B
-# # • BGE-M3 Embeddings
-# # • Local Ollama
-# # • Cosine Similarity Retrieval
-# # • Grounded RAG
-# # • Streamlit UI
-# #
-# # Future Improvements:
-# #
-# # [ ] Streaming responses
-# # [ ] Retrieval confidence badge
-# # [ ] Persistent chat history
-# # [ ] Copy answer button
-# # [ ] Clickable suggestion cards
-# # [ ] Search history
-# # [ ] Markdown rendering
-# # [ ] Code syntax highlighting
-# # [ ] Multiple courses support
-# #
-# # =====================================================
-
-
 import streamlit as st
 import pandas as pd
 import requests
 from sklearn.metrics.pairwise import cosine_similarity
-
-from answer import generate_answer
-
+from answer import generate_answer, generate_answer_stream
 
 # =====================================================
 # Configuration
@@ -1033,7 +31,6 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 html, body, [class*="css"] {
@@ -1041,183 +38,270 @@ html, body, [class*="css"] {
 }
 
 .stApp {
-    background: #0F1117;
+    background: #09090B;
 }
 
 #MainMenu { visibility: hidden; }
 footer    { visibility: hidden; }
-header    { visibility: hidden; }
 
 /* Main container */
 .block-container {
-    max-width: 1200px;
+    max-width: 900px;
     padding-top: 2rem;
-    padding-bottom: 2rem;
+    padding-bottom: 5rem;
 }
 
 /* ===========================
    SIDEBAR
    =========================== */
-
 section[data-testid="stSidebar"] {
-    background: #171923;
-    border-right: 1px solid #262A35;
+    background: #111113;
+    border-right: 1px solid #27272a;
 }
-
 section[data-testid="stSidebar"] h1 {
-    color: white;
-    font-size: 32px;
+    color: #FAFAFA;
+    font-size: 24px;
+    font-weight: 600;
 }
-
 section[data-testid="stSidebar"] h2,
 section[data-testid="stSidebar"] h3 {
-    color: white;
+    color: #FAFAFA;
 }
-
 section[data-testid="stSidebar"] p,
 section[data-testid="stSidebar"] li {
-    color: #B7BDC9;
-    font-size: 15px;
+    color: #A1A1AA;
+    font-size: 14px;
 }
-
-.sidebar-card {
-    padding: 16px;
-    border: 1px solid #2D3342;
-    border-radius: 14px;
-    background: #1B1F2A;
-    margin-bottom: 18px;
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
+    gap: 0.4rem !important;
+}
+[data-testid="stSidebar"] .stRadio {
+    margin-top: 0px !important;
+}
+.sidebar-header {
+    color: #FAFAFA;
+    font-size: 13px;
+    font-weight: 700;
+    margin-top: 24px;
+    margin-bottom: 8px;
+    letter-spacing: 0px;
+}
+.sidebar-stat {
+    display: flex;
+    justify-content: space-between;
+    color: #A1A1AA;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+.sidebar-stat b {
+    color: #E4E4E7;
+    font-weight: 500;
+}
+hr {
+    border-color: #27272a !important;
 }
 
 /* ===========================
    HEADER
    =========================== */
-
-.app-title {
-    font-size: 64px;
-    font-weight: 700;
-    color: white;
-    margin-bottom: 6px;
+[data-testid="stHeader"]::after {
+    content: "📚 Recall";
+    position: absolute;
+    left: 60px;
+    top: 14px;
+    color: #FAFAFA;
+    font-size: 18px;
+    font-weight: 600;
 }
-
-.subtitle {
-    color: #9CA3AF;
-    font-size: 20px;
-    margin-bottom: 45px;
+.app-title, .subtitle {
+    display: none;
 }
 
 /* ===========================
    WELCOME
    =========================== */
-
 .welcome {
     text-align: center;
-    padding-top: 80px;
-    padding-bottom: 70px;
+    padding-top: 10vh;
+    padding-bottom: 40px;
+    animation: fadeIn 0.5s ease;
 }
-
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
 .welcome h2 {
-    color: white;
-    font-size: 46px;
-    margin-bottom: 10px;
+    color: #FAFAFA;
+    font-size: 32px;
+    font-weight: 600;
+    margin-bottom: 12px;
 }
-
 .welcome p {
-    color: #9CA3AF;
-    font-size: 18px;
-    margin-bottom: 35px;
+    color: #A1A1AA;
+    font-size: 16px;
+    margin-bottom: 40px;
+}
+/* Custom Button Styles */
+[data-testid="stSidebar"] button[kind="secondary"] {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #E4E4E7;
+    text-align: left;
+    justify-content: flex-start;
+    padding: 8px 12px;
+    margin: 4px 0;
+    font-size: 14px;
+    box-shadow: none;
+    border-radius: 8px;
+    transition: all 0.2s;
+}
+[data-testid="stSidebar"] button[kind="secondary"] p {
+    text-align: left;
+    margin: 0;
+}
+[data-testid="stSidebar"] button[kind="secondary"] div {
+    display: flex;
+    justify-content: flex-start;
+}
+[data-testid="stSidebar"] button[kind="secondary"]:hover,
+[data-testid="stSidebar"] button[kind="secondary"]:active,
+[data-testid="stSidebar"] button[kind="secondary"]:focus {
+    color: #FAFAFA;
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+[data-testid="stSidebar"] button[kind="primary"] {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #FAFAFA;
+    border-radius: 12px;
+}
+[data-testid="stSidebar"] button[kind="primary"]:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.2);
 }
 
-.suggestion-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 15px;
-    max-width: 700px;
-    margin: auto;
+.block-container button[kind="secondary"] {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    color: #E4E4E7;
+    padding: 16px 20px;
+    font-size: 14px;
+    font-weight: 500;
 }
-
-.suggestion {
-    background: #1A1D27;
-    border: 1px solid #2D3342;
-    padding: 18px;
-    border-radius: 14px;
-    color: white;
-    font-size: 15px;
-    cursor: pointer;
-    transition: border-color 0.2s ease;
-}
-
-.suggestion:hover {
-    border-color: #A78BFA;
+.block-container button[kind="secondary"]:hover,
+.block-container button[kind="secondary"]:active,
+.block-container button[kind="secondary"]:focus {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.15);
+    color: #FAFAFA;
 }
 
 /* ===========================
    CHAT BUBBLES
    =========================== */
-
 .user-row {
     display: flex;
     justify-content: flex-end;
     margin: 24px 0;
 }
-
 .user-bubble {
-    background: #2A2F3A;
-    color: white;
-    padding: 15px 18px;
-    border-radius: 18px 18px 5px 18px;
-    max-width: 70%;
-    line-height: 1.8;
+    background: #27272a;
+    color: #FAFAFA;
+    padding: 12px 18px;
+    border-radius: 18px 18px 4px 18px;
+    max-width: 75%;
+    line-height: 1.6;
     font-size: 15px;
 }
-
 .assistant-row {
-    margin: 28px 0;
+    display: flex;
+    justify-content: flex-start;
+    margin: 24px 0;
 }
-
+.assistant-content {
+    display: flex;
+    flex-direction: column;
+    max-width: 85%;
+    color: #E4E4E7;
+    font-size: 15px;
+    line-height: 1.7;
+}
 .assistant-label {
-    color: #A78BFA;
-    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #FAFAFA;
     font-weight: 600;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
+    font-size: 14px;
 }
-
+.assistant-icon {
+    width: 24px;
+    height: 24px;
+    background: #8B5CF6;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: white;
+}
 .assistant-answer {
-    color: #ECECEC;
-    font-size: 16px;
-    line-height: 1.9;
+    color: #E4E4E7;
+    font-size: 15px;
+    line-height: 1.7;
 }
 
 /* ===========================
    SOURCE CARD
    =========================== */
-
-.source-card {
-    display: inline-block;
-    margin-top: 18px;
-    border: 1px solid #2F3545;
-    background: #171923;
-    border-radius: 12px;
-    padding: 14px 18px;
+.source-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    padding: 6px 14px 6px 6px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    width: fit-content;
+    transition: all 0.2s ease;
+    cursor: default;
 }
-
+.source-tag:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.15);
+}
+.source-icon-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    background: rgba(139, 92, 246, 0.2);
+    border-radius: 50%;
+    color: #C4B5FD;
+    font-size: 10px;
+}
 .source-title {
-    color: white;
-    font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
+    color: #E4E4E7;
+    font-size: 13px;
 }
-
 .source-time {
-    color: #9CA3AF;
+    color: #A1A1AA;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 12px;
-    margin-top: 6px;
 }
 
 /* ===========================
    INPUT
    =========================== */
-
 .stChatInputContainer {
     border-top: none;
+    padding-bottom: 2rem !important;
 }
 
 </style>
@@ -1335,86 +419,72 @@ if "messages" not in st.session_state:
 # Sidebar
 # =====================================================
 
+clicked_suggestion = None
+
 with st.sidebar:
     st.title("📚 Recall")
     st.caption("Grounded AI Assistant")
+    st.markdown("<div class='sidebar-header'>📚 Courses</div>", unsafe_allow_html=True)
+    courses = ["Web Development"]
+    st.radio("Select Course", courses, label_visibility="collapsed", key="selected_course")
+    if st.button("➕ Add Course", use_container_width=True):
+        st.toast("Course import coming soon.", icon="🚧")
+
+    st.divider()
+    
+    if st.button("📝 New chat", use_container_width=True):
+        st.session_state.messages = []
+        st.rerun()
+
+    st.markdown("<div class='sidebar-header'>Example Questions</div>", unsafe_allow_html=True)
+    if st.button("💬 What are semantic tags?", use_container_width=True, key="sq1"): clicked_suggestion = "What are semantic tags?"
+    if st.button("💬 Explain margin and padding.", use_container_width=True, key="sq2"): clicked_suggestion = "Explain margin and padding."
+    if st.button("💬 What are inline elements?", use_container_width=True, key="sq3"): clicked_suggestion = "What are inline elements?"
+    if st.button("💬 Explain CSS Box Model.", use_container_width=True, key="sq4"): clicked_suggestion = "Explain CSS Box Model."
+    if st.button("💬 What are inline and block elements in HTML?", use_container_width=True, key="sq5"): clicked_suggestion = "What are inline and block elements in HTML?"
+
+    recents_container = st.container()
+
     st.divider()
 
-    st.markdown(
-        f"""
-        <div class="sidebar-card">
-            <b>Knowledge Base</b><br><br>
-            📹 Videos : <b>{video_count}</b><br>
-            🧩 Chunks : <b>{chunk_count}</b>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+    st.markdown("<div class='sidebar-header'>Knowledge Base</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='sidebar-stat'><span>📹 Videos</span><b>{video_count}</b></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='sidebar-stat'><span>🧩 Chunks</span><b>{chunk_count}</b></div>", unsafe_allow_html=True)
 
-    st.markdown(
-        """
-        <div class="sidebar-card">
-            <b>Models</b><br><br>
-            Embedding : BGE-M3<br>
-            LLM : Llama 3.2 3B
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        """
-        <div class="sidebar-card">
-            <b>Example Questions</b>
-            <ul>
-                <li>What are semantic tags?</li>
-                <li>Explain margin and padding.</li>
-                <li>What are inline elements?</li>
-                <li>Explain CSS Box Model.</li>
-                <li>What is Flexbox?</li>
-            </ul>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+    st.markdown("<div class='sidebar-header'>Models</div>", unsafe_allow_html=True)
+    st.markdown("<div class='sidebar-stat'><span>Embedding</span><b>BGE-M3</b></div>", unsafe_allow_html=True)
+    st.markdown("<div class='sidebar-stat'><span>LLM</span><b>Llama 3.2 3B</b></div>", unsafe_allow_html=True)
 
     st.divider()
     st.caption("Runs locally using Ollama")
 
 
 # =====================================================
-# Header
-# =====================================================
-
-st.markdown(
-    """
-    <div class="app-title">📚 Recall</div>
-    <div class="subtitle">Search and chat with your course lectures.</div>
-    """,
-    unsafe_allow_html=True
-)
-
-
-# =====================================================
 # Welcome Screen
 # =====================================================
 
+welcome_placeholder = st.empty()
 if len(st.session_state.messages) == 0:
-    st.markdown(
-        """
-        <div class="welcome">
-            <h2>What would you like to learn today?</h2>
-            <p>Ask questions about your indexed course lectures.</p>
-            <div class="suggestion-grid">
-                <div class="suggestion">Semantic Tags</div>
-                <div class="suggestion">CSS Box Model</div>
-                <div class="suggestion">Margin vs Padding</div>
-                <div class="suggestion">Image Tag</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+    with welcome_placeholder.container():
+        st.markdown(
+            """
+<div class="welcome">
+    <h2>What would you like to learn today?</h2>
+    <p>Ask questions about your indexed course lectures.</p>
+</div>
+""",
+            unsafe_allow_html=True
+        )
+
+        st.markdown("<div style='max-width: 700px; margin: auto;'>", unsafe_allow_html=True)
+        col1, col2 = st.columns(2)
+        with col1:
+            if st.button("Semantic Tags", use_container_width=True, key="mq1"): clicked_suggestion = "What are semantic tags?"
+            if st.button("Margin vs Padding", use_container_width=True, key="mq3"): clicked_suggestion = "Explain margin and padding."
+        with col2:
+            if st.button("CSS Box Model", use_container_width=True, key="mq2"): clicked_suggestion = "Explain CSS Box Model."
+            if st.button("Image Tag", use_container_width=True, key="mq4"): clicked_suggestion = "What is the image tag?"
+        st.markdown("</div>", unsafe_allow_html=True)
 
 
 # =====================================================
@@ -1422,57 +492,47 @@ if len(st.session_state.messages) == 0:
 # =====================================================
 
 def render_source(title, timestamp):
-    """
-    BUG FIX: Previously this function called st.markdown() internally
-    AND was also wrapped in st.markdown(...unsafe_allow_html=True) at the
-    call site inside render_assistant(). That caused the function's return
-    value (None) to be passed to st.markdown(), silently dropping the source
-    card from the UI entirely.
-
-    Fix: render_source now returns a pure HTML string so render_assistant
-    can embed it cleanly in one st.markdown() call.
-    """
     return f"""
-    <div class="source-card">
-        <div class="source-title">📹 {title}</div>
-        <div class="source-time">⏱ {timestamp}</div>
-    </div>
-    """
-
+<div class="source-tag">
+<div class="source-icon-wrapper">▶</div>
+<div>
+<span class="source-title">{title}</span>
+<span style="margin: 0 6px; color: #71717A;">•</span>
+<span class="source-time">{timestamp}</span>
+</div>
+</div>
+"""
 
 def render_user(message):
     st.markdown(
         f"""
-        <div class="user-row">
-            <div class="user-bubble">{message}</div>
-        </div>
-        """,
+<div class="user-row">
+<div class="user-bubble">{message}</div>
+</div>
+""",
         unsafe_allow_html=True
     )
 
-
-def render_assistant(message, show_source=False, title="", timestamp=""):
-    """
-    BUG FIX: Previously render_source() used st.markdown() internally and
-    returned None. render_assistant() then passed that None into
-    st.markdown(unsafe_allow_html=True), which rendered nothing. The source
-    card was completely invisible.
-
-    Fix: render_source() now returns an HTML string. We conditionally append
-    it here so the entire assistant turn — answer + source card — is one
-    coherent st.markdown() block rendered correctly inside any st.empty()
-    placeholder container.
-    """
+def render_assistant(message, show_source=False, title="", timestamp="", container=None):
+    if container is None:
+        import streamlit as st
+        container = st
+        
     source_html = render_source(title, timestamp) if show_source else ""
 
-    st.markdown(
+    container.markdown(
         f"""
-        <div class="assistant-row">
-            <div class="assistant-label">📚 Recall</div>
-            <div class="assistant-answer">{message}</div>
-            {source_html}
-        </div>
-        """,
+<div class="assistant-row">
+<div class="assistant-content">
+<div class="assistant-label">
+<div class="assistant-icon">📚</div>
+Recall
+</div>
+<div class="assistant-answer">{message}</div>
+{source_html}
+</div>
+</div>
+""",
         unsafe_allow_html=True
     )
 
@@ -1504,7 +564,14 @@ query = st.chat_input("Ask anything about the course...")
 # Handle User Query
 # =====================================================
 
+if "clicked_recent" in st.session_state:
+    query = st.session_state.clicked_recent
+    del st.session_state.clicked_recent
+elif clicked_suggestion:
+    query = clicked_suggestion
+
 if query:
+    welcome_placeholder.empty()
     # Save and display user message
     st.session_state.messages.append({"role": "user", "content": query})
     render_user(query)
@@ -1515,6 +582,20 @@ if query:
 
     with st.spinner("📚 Recall is searching your lectures..."):
         context, title, start_time, end_time, score = retrieve_context(query, df)
+        
+    answer = ""
+    try:
+        # Show the empty bubble with a cursor immediately while Ollama thinks!
+        render_assistant(message="▌", show_source=False, container=assistant_placeholder)
+        
+        for chunk in generate_answer_stream(query, context, title, start_time, end_time):
+            answer += chunk
+            render_assistant(
+                message=answer + "▌",
+                show_source=False,
+                container=assistant_placeholder
+            )
+    except Exception as e:
         answer = generate_answer(query, context, title, start_time, end_time)
 
     is_refusal  = answer_is_refusal(answer)
@@ -1526,19 +607,13 @@ if query:
         timestamp = ""
         title     = ""
 
-    # BUG FIX: Previously render_assistant() was called inside
-    # assistant_placeholder.container(), but render_source() internally
-    # called st.markdown() outside that container scope (because it
-    # returned None and the outer call silently failed). The source card
-    # never appeared.  Now render_assistant() is a single self-contained
-    # call that works correctly inside any container.
-    with assistant_placeholder.container():
-        render_assistant(
-            message=answer.strip(),
-            show_source=show_source,
-            title=title,
-            timestamp=timestamp
-        )
+    render_assistant(
+        message=answer.strip(),
+        show_source=show_source,
+        title=title,
+        timestamp=timestamp,
+        container=assistant_placeholder
+    )
 
     # Persist to session state
     st.session_state.messages.append({
@@ -1552,23 +627,10 @@ if query:
 
 
 # =====================================================
-# Footer
+# Footer Padding
 # =====================================================
 
 st.markdown("<br><br>", unsafe_allow_html=True)
-
-st.markdown(
-    "<hr style='border:0.5px solid #2F3545;margin-top:40px;margin-bottom:15px;'>",
-    unsafe_allow_html=True
-)
-
-col1, col2 = st.columns([3, 1])
-
-with col1:
-    st.caption("📚 Recall • Local RAG Assistant for Course Videos")
-
-with col2:
-    st.caption("v1.0")
 
 
 # =====================================================
@@ -1579,11 +641,26 @@ with st.sidebar:
     st.divider()
     st.caption(f"{video_count} Videos Indexed")
     st.caption(f"{chunk_count} Chunks")
-    st.caption("Built with ❤️ using Streamlit + Ollama")
+    st.caption("📚 Recall • Local RAG Assistant for Course Videos (v1.0)")
 
-    if st.button("➕ New Chat", use_container_width=True):
-        st.session_state.messages = []
-        st.rerun()
+
+# =====================================================
+# Render Recents (Deferred)
+# =====================================================
+
+with recents_container:
+    user_queries = []
+    for msg in reversed(st.session_state.messages):
+        if msg["role"] == "user" and msg["content"] not in user_queries:
+            user_queries.append(msg["content"])
+
+    if user_queries:
+        st.markdown("<div class='sidebar-header'>Recents</div>", unsafe_allow_html=True)
+        for i, q in enumerate(user_queries):
+            short_q = q if len(q) < 32 else q[:29] + "..."
+            if st.button(short_q, use_container_width=True, key=f"hq_{i}"):
+                st.session_state.clicked_recent = q
+                st.rerun()
 
 
 # =====================================================
@@ -1596,27 +673,3 @@ def similarity_color(score):
     elif score >= 0.65:
         return "🟡"
     return "🔴"
-
-
-# =====================================================
-# Developer Notes
-# =====================================================
-
-# Current stack:
-#   • Llama 3.2 3B
-#   • BGE-M3 Embeddings
-#   • Local Ollama
-#   • Cosine Similarity Retrieval
-#   • Grounded RAG
-#   • Streamlit UI
-#
-# Future Improvements:
-#   [ ] Streaming responses
-#   [ ] Retrieval confidence badge
-#   [ ] Persistent chat history
-#   [ ] Copy answer button
-#   [ ] Clickable suggestion cards
-#   [ ] Search history
-#   [ ] Markdown rendering
-#   [ ] Code syntax highlighting
-#   [ ] Multiple courses support
