@@ -1,8 +1,15 @@
 import streamlit as st
 import pandas as pd
 import requests
+import base64
 from sklearn.metrics.pairwise import cosine_similarity
 from answer import generate_answer, generate_answer_stream
+
+def get_base64_image(image_path):
+    with open(image_path, "rb") as img_file:
+        return base64.b64encode(img_file.read()).decode('utf-8')
+
+LOGO_BASE64 = get_base64_image("assets/logo.png")
 
 # =====================================================
 # Configuration
@@ -19,7 +26,7 @@ TOP_K = 5
 
 st.set_page_config(
     page_title="Recall",
-    page_icon="📚",
+    page_icon="assets/logo.png",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -34,7 +41,7 @@ st.markdown("""
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 html, body, [class*="css"] {
-    font-family: 'Inter', sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 }
 
 .stApp {
@@ -46,7 +53,7 @@ footer    { visibility: hidden; }
 
 /* Main container */
 .block-container {
-    max-width: 900px;
+    max-width: 1050px;
     padding-top: 2rem;
     padding-bottom: 5rem;
 }
@@ -56,7 +63,7 @@ footer    { visibility: hidden; }
    =========================== */
 section[data-testid="stSidebar"] {
     background: #111113;
-    border-right: 1px solid #27272a;
+    border-right: 1px solid #1f1f22;
 }
 section[data-testid="stSidebar"] h1 {
     color: #FAFAFA;
@@ -79,39 +86,65 @@ section[data-testid="stSidebar"] li {
     margin-top: 0px !important;
 }
 .sidebar-header {
-    color: #FAFAFA;
-    font-size: 13px;
-    font-weight: 700;
+    color: #71717A;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
     margin-top: 24px;
-    margin-bottom: 8px;
-    letter-spacing: 0px;
+    margin-bottom: 12px;
 }
 .sidebar-stat {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     color: #A1A1AA;
-    font-size: 14px;
-    margin-bottom: 8px;
+    font-size: 13px;
+    margin-bottom: 10px;
 }
 .sidebar-stat b {
     color: #E4E4E7;
     font-weight: 500;
 }
+.sidebar-stat-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
 hr {
-    border-color: #27272a !important;
+    border-color: #1f1f22 !important;
+    margin: 1.5rem 0 !important;
+}
+[data-testid="stSidebarNav"] {
+    display: none !important;
+}
+section[data-testid="stSidebar"] > div {
+    padding-top: 0 !important;
+}
+section[data-testid="stSidebar"] > div > div {
+    padding-top: 0 !important;
 }
 
 /* ===========================
    HEADER
    =========================== */
-[data-testid="stHeader"]::after {
-    content: "📚 Recall";
+[data-testid="stHeader"]::before {
+    content: "";
     position: absolute;
-    left: 60px;
-    top: 14px;
+    left: 64px;
+    top: 15px;
+    width: 28px;
+    height: 28px;
+}
+[data-testid="stHeader"]::after {
+    content: "Recall";
+    position: absolute;
+    left: 104px;
+    top: 18px;
     color: #FAFAFA;
     font-size: 18px;
     font-weight: 600;
+    line-height: 1;
 }
 .app-title, .subtitle {
     display: none;
@@ -122,24 +155,30 @@ hr {
    =========================== */
 .welcome {
     text-align: center;
-    padding-top: 10vh;
-    padding-bottom: 40px;
+    padding-top: 8vh;
+    padding-bottom: 16px;
     animation: fadeIn 0.5s ease;
 }
 @keyframes fadeIn {
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
 }
+@keyframes pulse {
+    0% { opacity: 0.5; transform: scale(0.95); }
+    50% { opacity: 1; transform: scale(1.05); }
+    100% { opacity: 0.5; transform: scale(0.95); }
+}
 .welcome h2 {
-    color: #FAFAFA;
+    color: #FFFFFF;
     font-size: 32px;
     font-weight: 600;
-    margin-bottom: 12px;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
 }
 .welcome p {
     color: #A1A1AA;
-    font-size: 16px;
-    margin-bottom: 40px;
+    font-size: 15px;
+    margin-bottom: 32px;
 }
 /* Custom Button Styles */
 [data-testid="stSidebar"] button[kind="secondary"] {
@@ -182,20 +221,23 @@ hr {
 }
 
 .block-container button[kind="secondary"] {
-    background: rgba(255, 255, 255, 0.03);
+    background: #18181b;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 12px;
     color: #E4E4E7;
-    padding: 16px 20px;
+    min-height: 46px;
+    padding: 8px 16px;
     font-size: 14px;
     font-weight: 500;
+    transition: all 0.2s ease;
 }
 .block-container button[kind="secondary"]:hover,
 .block-container button[kind="secondary"]:active,
 .block-container button[kind="secondary"]:focus {
-    background: rgba(255, 255, 255, 0.06);
+    background: #27272a;
     border-color: rgba(255, 255, 255, 0.15);
     color: #FAFAFA;
+    transform: translateY(-1px);
 }
 
 /* ===========================
@@ -207,11 +249,11 @@ hr {
     margin: 24px 0;
 }
 .user-bubble {
-    background: #27272a;
+    background: #1f1f22;
     color: #FAFAFA;
-    padding: 12px 18px;
-    border-radius: 18px 18px 4px 18px;
-    max-width: 75%;
+    padding: 12px 16px;
+    border-radius: 16px 16px 4px 16px;
+    max-width: 80%;
     line-height: 1.6;
     font-size: 15px;
 }
@@ -223,7 +265,7 @@ hr {
 .assistant-content {
     display: flex;
     flex-direction: column;
-    max-width: 85%;
+    max-width: 100%;
     color: #E4E4E7;
     font-size: 15px;
     line-height: 1.7;
@@ -231,27 +273,29 @@ hr {
 .assistant-label {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
     color: #FAFAFA;
     font-weight: 600;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
     font-size: 14px;
 }
 .assistant-icon {
-    width: 24px;
-    height: 24px;
-    background: #8B5CF6;
-    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    background: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 12px;
     color: white;
+}
+.assistant-icon img {
+    width: 28px;
+    height: 28px;
 }
 .assistant-answer {
     color: #E4E4E7;
     font-size: 15px;
-    line-height: 1.7;
+    line-height: 1.75;
 }
 
 /* ===========================
@@ -262,28 +306,31 @@ hr {
     align-items: center;
     gap: 8px;
     margin-top: 16px;
-    padding: 6px 14px 6px 6px;
-    background: rgba(255, 255, 255, 0.03);
+    padding: 4px 12px 4px 6px;
+    background: transparent;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 20px;
+    border-radius: 16px;
     width: fit-content;
     transition: all 0.2s ease;
     cursor: default;
 }
 .source-tag:hover {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.2);
 }
 .source-icon-wrapper {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
-    background: rgba(139, 92, 246, 0.2);
+    width: 22px;
+    height: 22px;
+    background: rgba(139, 92, 246, 0.15);
     border-radius: 50%;
     color: #C4B5FD;
-    font-size: 10px;
+}
+.source-icon-wrapper svg {
+    width: 10px;
+    height: 10px;
 }
 .source-title {
     font-weight: 500;
@@ -299,11 +346,24 @@ hr {
 /* ===========================
    INPUT
    =========================== */
+.stChatInputContainer textarea {
+    min-height: 48px !important;
+}
 .stChatInputContainer {
     border-top: none;
     padding-bottom: 2rem !important;
 }
 
+</style>
+""", unsafe_allow_html=True)
+
+st.markdown(f"""
+<style>
+[data-testid="stHeader"]::before {{
+    background-image: url("data:image/png;base64,{LOGO_BASE64}");
+    background-size: contain;
+    background-repeat: no-repeat;
+}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -422,34 +482,38 @@ if "messages" not in st.session_state:
 clicked_suggestion = None
 
 with st.sidebar:
-    st.title("📚 Recall")
-    st.caption("Grounded AI Assistant")
-    st.markdown("<div class='sidebar-header'>📚 Courses</div>", unsafe_allow_html=True)
+    st.markdown(f"""
+        <div style="display: flex; align-items: center; gap: 12px; margin-top: 16px; margin-bottom: 8px;">
+            <img src="data:image/png;base64,{LOGO_BASE64}" width="32" height="32" style="object-fit: contain;">
+        </div>
+        <div style="color: #71717A; font-size: 13px; margin-bottom: 8px;">AI-Powered Course Assistant</div>
+    """, unsafe_allow_html=True)
+    st.markdown("<div class='sidebar-header'>Courses</div>", unsafe_allow_html=True)
     courses = ["Web Development"]
     st.radio("Select Course", courses, label_visibility="collapsed", key="selected_course")
-    if st.button("➕ Add Course", use_container_width=True):
+    if st.button("Add Course", use_container_width=True):
         st.toast("Course import coming soon.", icon="🚧")
 
     st.divider()
     
-    if st.button("📝 New chat", use_container_width=True):
+    if st.button("New chat", use_container_width=True):
         st.session_state.messages = []
         st.rerun()
 
     st.markdown("<div class='sidebar-header'>Example Questions</div>", unsafe_allow_html=True)
-    if st.button("💬 What are semantic tags?", use_container_width=True, key="sq1"): clicked_suggestion = "What are semantic tags?"
-    if st.button("💬 Explain margin and padding.", use_container_width=True, key="sq2"): clicked_suggestion = "Explain margin and padding."
-    if st.button("💬 What are inline elements?", use_container_width=True, key="sq3"): clicked_suggestion = "What are inline elements?"
-    if st.button("💬 Explain CSS Box Model.", use_container_width=True, key="sq4"): clicked_suggestion = "Explain CSS Box Model."
-    if st.button("💬 What are inline and block elements in HTML?", use_container_width=True, key="sq5"): clicked_suggestion = "What are inline and block elements in HTML?"
+    if st.button("What are semantic tags?", use_container_width=True, key="sq1"): clicked_suggestion = "What are semantic tags?"
+    if st.button("Explain margin and padding.", use_container_width=True, key="sq2"): clicked_suggestion = "Explain margin and padding."
+    if st.button("What are inline elements?", use_container_width=True, key="sq3"): clicked_suggestion = "What are inline elements?"
+    if st.button("Explain CSS Box Model.", use_container_width=True, key="sq4"): clicked_suggestion = "Explain CSS Box Model."
+    if st.button("What are inline and block elements in HTML?", use_container_width=True, key="sq5"): clicked_suggestion = "What are inline and block elements in HTML?"
 
     recents_container = st.container()
 
     st.divider()
 
     st.markdown("<div class='sidebar-header'>Knowledge Base</div>", unsafe_allow_html=True)
-    st.markdown(f"<div class='sidebar-stat'><span>📹 Videos</span><b>{video_count}</b></div>", unsafe_allow_html=True)
-    st.markdown(f"<div class='sidebar-stat'><span>🧩 Chunks</span><b>{chunk_count}</b></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='sidebar-stat'><div class='sidebar-stat-label'><svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polygon points='23 7 16 12 23 17 23 7'></polygon><rect x='1' y='5' width='15' height='14' rx='2' ry='2'></rect></svg><span>Videos</span></div><b>{video_count}</b></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='sidebar-stat'><div class='sidebar-stat-label'><svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect width='18' height='18' x='3' y='3' rx='2'></rect><path d='M3 9h18'></path><path d='M9 21V9'></path></svg><span>Chunks</span></div><b>{chunk_count}</b></div>", unsafe_allow_html=True)
 
     st.markdown("<div class='sidebar-header'>Models</div>", unsafe_allow_html=True)
     st.markdown("<div class='sidebar-stat'><span>Embedding</span><b>BGE-M3</b></div>", unsafe_allow_html=True)
@@ -467,17 +531,20 @@ welcome_placeholder = st.empty()
 if len(st.session_state.messages) == 0:
     with welcome_placeholder.container():
         st.markdown(
-            """
+            f"""
 <div class="welcome">
-    <h2>What would you like to learn today?</h2>
-    <p>Ask questions about your indexed course lectures.</p>
+    <div style="display: flex; justify-content: center; margin-bottom: 24px;">
+        <img src="data:image/png;base64,{LOGO_BASE64}" width="72" height="72" style="object-fit: contain;">
+    </div>
+    <h2>Ask anything about your course.</h2>
+    <p>Search your indexed lectures and get answers with source citations.</p>
 </div>
 """,
             unsafe_allow_html=True
         )
 
-        st.markdown("<div style='max-width: 700px; margin: auto;'>", unsafe_allow_html=True)
-        col1, col2 = st.columns(2)
+        st.markdown("<div style='max-width: 600px; margin: auto;'>", unsafe_allow_html=True)
+        col1, col2 = st.columns(2, gap="small")
         with col1:
             if st.button("Semantic Tags", use_container_width=True, key="mq1"): clicked_suggestion = "What are semantic tags?"
             if st.button("Margin vs Padding", use_container_width=True, key="mq3"): clicked_suggestion = "Explain margin and padding."
@@ -494,7 +561,9 @@ if len(st.session_state.messages) == 0:
 def render_source(title, timestamp):
     return f"""
 <div class="source-tag">
-<div class="source-icon-wrapper">▶</div>
+<div class="source-icon-wrapper">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+</div>
 <div>
 <span class="source-title">{title}</span>
 <span style="margin: 0 6px; color: #71717A;">•</span>
@@ -525,7 +594,9 @@ def render_assistant(message, show_source=False, title="", timestamp="", contain
 <div class="assistant-row">
 <div class="assistant-content">
 <div class="assistant-label">
-<div class="assistant-icon">📚</div>
+<div class="assistant-icon">
+<img src="data:image/png;base64,{LOGO_BASE64}" width="28" height="28" style="object-fit: contain;">
+</div>
 Recall
 </div>
 <div class="assistant-answer">{message}</div>
@@ -580,8 +651,16 @@ if query:
     # below the user bubble without a page jump
     assistant_placeholder = st.empty()
 
-    with st.spinner("📚 Recall is searching your lectures..."):
-        context, title, start_time, end_time, score = retrieve_context(query, df)
+    loading_placeholder = st.empty()
+    loading_placeholder.markdown(f"""
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px; padding-left: 16px;">
+            <img src="data:image/png;base64,{LOGO_BASE64}" width="20" height="20" style="object-fit: contain; animation: pulse 1.5s infinite;">
+            <span style="color: #E4E4E7; font-size: 15px; font-weight: 500;">Recall is searching your lectures...</span>
+        </div>
+    """, unsafe_allow_html=True)
+    
+    context, title, start_time, end_time, score = retrieve_context(query, df)
+    loading_placeholder.empty()
         
     answer = ""
     try:
@@ -633,15 +712,7 @@ if query:
 st.markdown("<br><br>", unsafe_allow_html=True)
 
 
-# =====================================================
-# Sidebar Footer
-# =====================================================
 
-with st.sidebar:
-    st.divider()
-    st.caption(f"{video_count} Videos Indexed")
-    st.caption(f"{chunk_count} Chunks")
-    st.caption("📚 Recall • Local RAG Assistant for Course Videos (v1.0)")
 
 
 # =====================================================
