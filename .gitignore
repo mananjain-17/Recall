@@ -1,14 +1,63 @@
-venv/
+# ========================================
+# Python
+# ========================================
 __pycache__/
-*.pyc
+*.py[cod]
+*.pyo
 
-audio/
-videos/
+# ========================================
+# Virtual Environments
+# ========================================
+venv/
+.venv/
 
+# ========================================
+# Environment Variables
+# ========================================
 .env
 
-whisper/
+# ========================================
+# IDE Settings
+# ========================================
+.vscode/
+.idea/
 
+# ========================================
+# Operating System Files
+# ========================================
+.DS_Store
+Thumbs.db
+
+# ========================================
+# Generated Course Data
+# Keep the folders, ignore their contents
+# ========================================
+audio/*
+!audio/.gitkeep
+
+videos/*
+!videos/.gitkeep
+
+whisper/*
+!whisper/.gitkeep
+
+jsons/*
+!jsons/.gitkeep
+
+new_jsons/*
+!new_jsons/.gitkeep
+
+# ========================================
+# Generated Embeddings
+# ========================================
+*.pkl
+
+# ========================================
+# Generated Outputs
+# ========================================
 output.json
 
-*.pkl
+# ========================================
+# Streamlit Secrets
+# ========================================
+.streamlit/secrets.toml

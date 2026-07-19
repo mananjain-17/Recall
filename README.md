@@ -41,6 +41,20 @@ Everything runs locally using Ollama, ensuring privacy while eliminating depende
 -  Fully local and privacy-friendly
 -  Architecture prepared for multi-course support
 
+## Chat Interface
+
+Ask questions in natural language and receive grounded answers with timestamp-based citations from the original lecture.
+
+![Chat Interface](assets/chat.png)
+
+## Demo
+
+Watch Recall answer a question in real time using semantic retrieval with timestamp-based citations.
+
+<p align="center">
+  <img src="assets/demo.gif" alt="Recall Demo" width="900">
+</p>
+
 ## System Architecture
 
 <p align="center">
@@ -86,7 +100,7 @@ Every response includes the originating lecture and timestamp, allowing users to
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/<mananjain-17>/Recall.git
+git clone https://github.com/mananjain-17/Recall.git
 cd Recall
 ```
 
@@ -147,13 +161,67 @@ http://localhost:8501
 ```
 
 
+
+
 ## Usage
 
-1. Index your course lectures.
-2. Launch the Recall application.
-3. Select your course.
-4. Ask questions in natural language.
-5. Receive grounded answers with timestamp citations.
+### 1. Add your course videos
+
+Place your lecture videos inside the `videos/` directory.
+
+```
+videos/
+├── Lecture1.mp4
+├── Lecture2.mp4
+└── ...
+```
+
+### 2. Transcribe the lectures
+
+Run:
+
+```bash
+python process_video.py
+```
+
+This will:
+- Extract audio from the videos
+- Generate lecture transcripts using OpenAI Whisper
+
+### 3. Create semantic chunks
+
+Run:
+
+```bash
+python re_createchunks.py
+```
+
+This will:
+- Split transcripts into overlapping semantic chunks
+- Generate embeddings
+- Build the searchable knowledge base used during retrieval
+
+### 4. Launch Recall
+
+```bash
+streamlit run app.py
+```
+
+Open the local Streamlit URL in your browser and start asking questions about your course lectures.
+
+## Evaluation
+
+Recall was evaluated on a benchmark of course-related questions to measure retrieval quality, grounded answer generation, timestamp accuracy, and safe refusal behavior.
+
+| Metric | Result |
+|--------|------:|
+| Total Test Questions | 10 |
+| Pass Rate | **80%** |
+| Pass + Partial Pass Rate | **90%** |
+
+The evaluation demonstrates that Recall reliably answers in-scope questions using retrieved lecture content, provides timestamp-based citations, and safely refuses out-of-scope queries instead of hallucinating.
+
+A detailed evaluation report and raw results are available in the `evaluation/` directory.
 
 ## Project Structure
 
@@ -175,7 +243,7 @@ Recall/
 ├── answer.py                  # LLM response generation
 ├── retrieve.py                # Semantic retrieval
 ├── process_video.py           # Video processing pipeline
-├── create_chunks.py           # Transcript chunking
+├── re_createchunks.py           # Transcript chunking
 ├── main.py                    # Entry point
 │
 ├── embeddings.pkl             # Vector embeddings
@@ -203,6 +271,10 @@ The following features are planned for future releases:
 - [ ] Conversation memory
 - [ ] Multiple LLM support
 - [ ] Docker support
+
+## License
+
+This project is licensed under the MIT License.
 
 ## Acknowledgements
 
